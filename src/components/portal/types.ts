@@ -9,8 +9,15 @@ export type ActiveTab =
   | "reports"
   | "profile";
 
+export interface InvoiceItem {
+  invoiceNumber: string;
+  eWayBillNumber: string;
+  invoiceValue: string | number;
+}
+
 export interface BoxItem {
   boxType: string;
+  weightMode?: "AUTO" | "MANUAL";
   unit?: "CM" | "INCH";
   length: number;
   width: number;
@@ -23,6 +30,7 @@ export interface BoxItem {
 export interface ConsignmentItem {
   id?: number;
   boxType: string;
+  weightMode?: "AUTO" | "MANUAL";
   length: number;
   width: number;
   height: number;
@@ -51,8 +59,7 @@ export interface Consignment {
   destination: string;
   mode: string;
   shipmentType?: string;
-  eWayBillNumber?: string;
-  invoiceNumber?: string;
+  invoices?: InvoiceItem[];
   totalQuantity?: number;
   actualWeight?: number;
   volumetricWeight?: number;
@@ -60,6 +67,7 @@ export interface Consignment {
   status: string;
   isApprovedByAdmin?: boolean;
   remarks?: string;
+  pdoUrl?: string | null;
   createdAt: string;
   updatedAt?: string;
   items?: ConsignmentItem[];

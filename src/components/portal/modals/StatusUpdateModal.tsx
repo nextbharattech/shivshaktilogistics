@@ -23,7 +23,7 @@ export function StatusUpdateModal({
 }: StatusUpdateModalProps) {
   const [form, setForm] = useState({
     status: consignment.status || "IN_TRANSIT",
-    location: consignment.destination || "",
+    location: "",
     remarks: "",
   });
 

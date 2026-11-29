@@ -14,6 +14,8 @@ import {
   Truck,
   X,
   Eye,
+  Pencil,
+  FileUp,
 } from "lucide-react";
 import Link from "next/link";
 import { Consignment } from "../types";
@@ -23,6 +25,8 @@ interface ConsignmentsTabProps {
   isAdmin: boolean;
   onCutDocket: () => void;
   onViewDocket: (consignment: Consignment) => void;
+  onEditDocket?: (consignment: Consignment) => void;
+  onUploadPdo?: (consignment: Consignment) => void;
   onSelectSlip: (consignment: Consignment) => void;
   onSelectStatus: (consignment: Consignment) => void;
   onConfirmDocket: (id: number) => void;
@@ -36,6 +40,8 @@ export function ConsignmentsTab({
   isAdmin,
   onCutDocket,
   onViewDocket,
+  onEditDocket,
+  onUploadPdo,
   onSelectSlip,
   onSelectStatus,
   onConfirmDocket,
@@ -247,6 +253,33 @@ export function ConsignmentsTab({
                       >
                         <Eye className="w-4 h-4" />
                       </button>
+
+                      {/* Admin Edit Docket */}
+                      {isAdmin && onEditDocket && (
+                        <button
+                          onClick={() => onEditDocket(c)}
+                          className="p-1.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                          title="Edit Docket"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      {/* Upload / Change PDO (Only when DELIVERED) */}
+                      {c.status === "DELIVERED" && onUploadPdo && (
+                        <button
+                          onClick={() => onUploadPdo(c)}
+                          className={`px-2 py-1 text-[11px] font-semibold rounded-lg border inline-flex items-center gap-1 transition-colors ${
+                            c.pdoUrl
+                              ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-200"
+                              : "bg-amber-50 text-amber-700 hover:bg-amber-100 border-amber-200"
+                          }`}
+                          title={c.pdoUrl ? "Change PDO (PDF)" : "Upload PDO (PDF)"}
+                        >
+                          <FileUp className="w-3 h-3" />
+                          <span>{c.pdoUrl ? "PDO ✓" : "PDO"}</span>
+                        </button>
+                      )}
 
                       {/* Update Status Milestone */}
                       <button

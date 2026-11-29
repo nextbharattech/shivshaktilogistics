@@ -9,11 +9,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  ShieldCheck,
   AlertCircle,
-  Truck,
-  UserCheck,
-  Layers,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/Logo";
@@ -55,17 +51,6 @@ export default function PortalLoginPage() {
         result.message || "Invalid credentials. Please verify your details.",
       );
     }
-  };
-
-  const handleFillDemo = (type: "admin" | "employee") => {
-    if (type === "admin") {
-      setEmail("admin@shivdocket.com");
-      setPassword("Admin@12345");
-    } else {
-      setEmail("employee@shivdocket.com");
-      setPassword("Emp@12345");
-    }
-    setErrorMessage(null);
   };
 
   return (
@@ -177,38 +162,6 @@ export default function PortalLoginPage() {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Credentials for pair testing */}
-          {/* <div className="pt-4 border-t border-slate-700/80 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center">
-              Quick Test Credentials
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => handleFillDemo("admin")}
-                className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-700 hover:border-orange-500 text-left transition-all group"
-              >
-                <div className="font-bold text-white group-hover:text-orange-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-orange-500" />
-                  <span>Admin</span>
-                </div>
-                <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">admin@shivdocket.com</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleFillDemo("employee")}
-                className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-700 hover:border-sky-500 text-left transition-all group"
-              >
-                <div className="font-bold text-white group-hover:text-sky-400 flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-sky-500" />
-                  <span>Employee</span>
-                </div>
-                <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">employee@shivdocket.com</div>
-              </button>
-            </div>
-          </div> */}
         </div>
 
         {/* Security Notice */}

@@ -14,6 +14,7 @@ import {
   StaffUser,
   DashboardStats,
   BoxItem,
+  InvoiceItem,
   ReportFilters,
 } from "@/components/portal/types";
 
@@ -42,6 +43,8 @@ import { EditVendorModal } from "@/components/portal/modals/EditVendorModal";
 import { StaffUserModal } from "@/components/portal/modals/StaffUserModal";
 import { PrintableDocketModal } from "@/components/portal/PrintableDocketModal";
 import { ViewDocketModal } from "@/components/portal/modals/ViewDocketModal";
+import { EditDocketModal } from "@/components/portal/modals/EditDocketModal";
+import { PdoUploadModal } from "@/components/portal/modals/PdoUploadModal";
 
 export default function PortalDashboardPage() {
   const router = useRouter();
@@ -101,6 +104,10 @@ export default function PortalDashboardPage() {
   // Modals & Active selections
   const [selectedDocketForView, setSelectedDocketForView] =
     useState<Consignment | null>(null);
+  const [selectedDocketForEdit, setSelectedDocketForEdit] =
+    useState<Consignment | null>(null);
+  const [selectedDocketForPdo, setSelectedDocketForPdo] =
+    useState<Consignment | null>(null);
   const [selectedDocketForSlip, setSelectedDocketForSlip] =
     useState<Consignment | null>(null);
   const [selectedDocketForStatus, setSelectedDocketForStatus] =
@@ -143,21 +150,24 @@ export default function PortalDashboardPage() {
     origin: "Mumbai Main Hub",
     destination: "",
     mode: "ROAD",
-    shipmentType: "STANDARD",
-    eWayBillNumber: "",
-    invoiceNumber: "",
+    shipmentType: "NORMAL_SERVICES",
+    weightMode: "AUTO",
     invoiceRequired: false,
     remarks: "",
   });
+
+  const [invoices, setInvoices] = useState<InvoiceItem[]>([
+    { invoiceNumber: "", eWayBillNumber: "", invoiceValue: "" },
+  ]);
 
   const [boxItems, setBoxItems] = useState<BoxItem[]>([
     {
       boxType: "Standard Box",
       unit: "CM",
-      length: 40,
-      width: 30,
-      height: 30,
-      weight: 15,
+      length: 0,
+      width: 0,
+      height: 0,
+      weight: 0,
       quantity: 1,
       description: "",
     },
@@ -427,35 +437,41 @@ export default function PortalDashboardPage() {
         Number(process.env.NEXT_PUBLIC_VOLUMETRIC_DIVISOR_CM) || 5000;
       const divisorInch =
         Number(process.env.NEXT_PUBLIC_VOLUMETRIC_DIVISOR_INCH) || 1728;
+      const isManual = docketForm.weightMode === "MANUAL";
 
       let totalActual = 0;
       let totalVol = 0;
       const processedItems = boxItems.map((b) => {
         const q = Number(b.quantity) || 1;
         const divisor = b.unit === "INCH" ? divisorInch : divisorCm;
+        const unitWt = isManual ? Number(b.weight) || 0 : 0;
         const itemVol =
           (((Number(b.length) || 0) *
             (Number(b.width) || 0) *
             (Number(b.height) || 0)) /
             divisor) *
           q;
-        totalActual += (Number(b.weight) || 0) * q;
+        totalActual += unitWt * q;
         totalVol += itemVol;
         return {
           ...b,
+          weightMode: isManual ? "MANUAL" : "AUTO",
+          weight: unitWt,
           volumetricWeight: parseFloat(itemVol.toFixed(2)),
         };
       });
-      const chargedBillWeight = Math.max(totalActual, totalVol);
+      const chargedBillWeight = isManual ? totalActual : totalVol;
 
       const payload = {
         ...docketForm,
+        weightCalculationMode: docketForm.weightMode || "AUTO",
         vendorId: docketForm.vendorId
           ? parseInt(docketForm.vendorId, 10)
           : null,
         clientId: docketForm.clientId
           ? parseInt(docketForm.clientId, 10)
           : null,
+        invoices,
         items: processedItems,
         manualActualWeight: parseFloat(totalActual.toFixed(2)),
         manualVolumetricWeight: parseFloat(totalVol.toFixed(2)),
@@ -489,20 +505,20 @@ export default function PortalDashboardPage() {
           origin: "Mumbai Main Hub",
           destination: "",
           mode: "ROAD",
-          shipmentType: "STANDARD",
-          eWayBillNumber: "",
-          invoiceNumber: "",
+          shipmentType: "NORMAL_SERVICES",
+          weightMode: "AUTO",
           invoiceRequired: false,
           remarks: "",
         });
+        setInvoices([{ invoiceNumber: "", eWayBillNumber: "", invoiceValue: "" }]);
         setBoxItems([
           {
             boxType: "Standard Box",
             unit: "CM",
-            length: 40,
-            width: 30,
-            height: 30,
-            weight: 15,
+            length: 0,
+            width: 0,
+            height: 0,
+            weight: 0,
             quantity: 1,
             description: "",
           },
@@ -988,6 +1004,11 @@ export default function PortalDashboardPage() {
             isAdmin={Boolean(isAdmin)}
             onCutDocket={() => setActiveTab("cut-docket")}
             onViewDocket={(c) => setSelectedDocketForView(c)}
+            onEditDocket={(c) => {
+              loadVendorsData();
+              setSelectedDocketForEdit(c);
+            }}
+            onUploadPdo={(c) => setSelectedDocketForPdo(c)}
             onSelectSlip={(c) => setSelectedDocketForSlip(c)}
             onSelectStatus={(c) => setSelectedDocketForStatus(c)}
             onConfirmDocket={handleConfirmDocket}
@@ -1002,6 +1023,8 @@ export default function PortalDashboardPage() {
           <CutDocketTab
             docketForm={docketForm}
             setDocketForm={setDocketForm}
+            invoices={invoices}
+            setInvoices={setInvoices}
             boxItems={boxItems}
             setBoxItems={setBoxItems}
             clients={clients}
@@ -1067,6 +1090,63 @@ export default function PortalDashboardPage() {
         consignment={selectedDocketForView}
         onClose={() => setSelectedDocketForView(null)}
         onPrintSlip={(c) => setSelectedDocketForSlip(c)}
+        isAdmin={Boolean(isAdmin)}
+        onEdit={(c) => {
+          loadVendorsData();
+          setSelectedDocketForEdit(c);
+        }}
+      />
+
+      {/* MODAL: Edit Docket (Admin Only) */}
+      <EditDocketModal
+        isOpen={Boolean(selectedDocketForEdit)}
+        consignment={selectedDocketForEdit}
+        vendors={vendors}
+        onClose={() => setSelectedDocketForEdit(null)}
+        onSubmit={async (id, payload) => {
+          setLoading(true);
+          try {
+            const res = await api.consignments.update(id, payload);
+            if (res.success) {
+              setMessage({ type: "success", text: "Docket updated successfully!" });
+              setSelectedDocketForEdit(null);
+              loadConsignmentsData(true);
+              setLoadedTabs((prev) => ({ ...prev, dashboard: false }));
+            } else {
+              throw new Error(res.message || "Failed to update docket");
+            }
+          } finally {
+            setLoading(false);
+          }
+        }}
+        loading={loading}
+      />
+
+      {/* MODAL: Upload / Change PDO (Only for DELIVERED dockets) */}
+      <PdoUploadModal
+        isOpen={Boolean(selectedDocketForPdo)}
+        consignment={selectedDocketForPdo}
+        onClose={() => setSelectedDocketForPdo(null)}
+        onSubmit={async (id, fileBase64) => {
+          setLoading(true);
+          try {
+            const res = await api.consignments.uploadPdo(id, fileBase64);
+            if (res.success) {
+              setMessage({ type: "success", text: "PDO uploaded successfully!" });
+              setConsignments((prev) =>
+                prev.map((item) =>
+                  item.id === id ? { ...item, pdoUrl: res.data?.pdoUrl || item.pdoUrl } : item,
+                ),
+              );
+              setSelectedDocketForPdo(null);
+            } else {
+              throw new Error(res.message || "Failed to upload PDO");
+            }
+          } finally {
+            setLoading(false);
+          }
+        }}
+        loading={loading}
       />
 
       {/* MODAL: Printable AWB Docket Slip */}

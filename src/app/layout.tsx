@@ -96,13 +96,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${jakarta.variable} scroll-smooth`}>
+    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} scroll-smooth`}>
       <head>
         <OrganizationSchema />
         <link rel="icon" href="/images/logo.png" type="image/png" sizes="any" />
         <link rel="apple-touch-icon" href="/images/logo.png" />
       </head>
-      <body className="bg-white text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500 selection:text-white">
+      <body suppressHydrationWarning className="bg-white text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500 selection:text-white">
         <AppProviders>
           <SiteLayoutWrapper>{children}</SiteLayoutWrapper>
         </AppProviders>

@@ -84,6 +84,13 @@ async function refreshAccessTokenOnce(baseUrl: string): Promise<boolean> {
         // Ignore and clear below
       }
       clearStoredAuth();
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/portal") &&
+        !window.location.pathname.startsWith("/portal/login")
+      ) {
+        window.location.href = "/portal/login";
+      }
       return false;
     })().finally(() => {
       refreshPromise = null;
@@ -155,18 +162,14 @@ async function apiRequest<T = any>(
 
     return json;
   } catch (error: any) {
-    // If backend server is unreachable (offline / connection refused)
-    // we provide graceful offline mock support for demo purposes so that
-    // the user can evaluate the complete system without blocking on MySQL
     if (
       error.message?.includes("Failed to fetch") ||
       error.message?.includes("NetworkError") ||
       error.message?.includes("ECONNREFUSED")
     ) {
-      console.warn(
-        `[Shivdocket API] Backend server unreachable at ${url}. Falling back to demo mode handler.`,
+      throw new Error(
+        "Unable to connect to server. Please check your connection and try again.",
       );
-      return handleOfflineFallback<T>(endpoint, options);
     }
     throw error;
   }
@@ -1025,6 +1028,17 @@ export const api = {
       apiRequest(`/consignments/${id}/confirm`, {
         method: "POST",
       }),
+    uploadPdo: (id: string | number, fileBase64: string) =>
+      apiRequest(`/consignments/${id}/pdo`, {
+        method: "POST",
+        body: JSON.stringify({ fileBase64 }),
+      }),
+    getPdoFileUrl: (pdoUrl: string) => {
+      if (!pdoUrl) return "";
+      if (pdoUrl.startsWith("http")) return pdoUrl;
+      const base = getBaseUrl().replace(/\/api\/?$/, "");
+      return `${base}${pdoUrl.startsWith("/") ? pdoUrl : `/${pdoUrl}`}`;
+    },
     delete: (id: string | number) =>
       apiRequest(`/consignments/${id}`, {
         method: "DELETE",

@@ -11,7 +11,7 @@ import {
   Scale,
   MapPin,
 } from "lucide-react";
-import { Client, Vendor, BoxItem } from "../types";
+import { Client, Vendor, BoxItem, InvoiceItem } from "../types";
 
 const DIVISOR_CM =
   Number(process.env.NEXT_PUBLIC_VOLUMETRIC_DIVISOR_CM) || 5000;
@@ -21,6 +21,8 @@ const DIVISOR_INCH =
 interface CutDocketTabProps {
   docketForm: any;
   setDocketForm: React.Dispatch<React.SetStateAction<any>>;
+  invoices: InvoiceItem[];
+  setInvoices: React.Dispatch<React.SetStateAction<InvoiceItem[]>>;
   boxItems: BoxItem[];
   setBoxItems: React.Dispatch<React.SetStateAction<BoxItem[]>>;
   clients: Client[];
@@ -35,6 +37,8 @@ interface CutDocketTabProps {
 export function CutDocketTab({
   docketForm,
   setDocketForm,
+  invoices,
+  setInvoices,
   boxItems,
   setBoxItems,
   clients,
@@ -62,6 +66,9 @@ export function CutDocketTab({
     }
   };
 
+  const weightMode = docketForm.weightMode === "MANUAL" ? "MANUAL" : "AUTO";
+  const isManualWeight = weightMode === "MANUAL";
+
   const calculatedWeights = useMemo(() => {
     let totalActualWeight = 0;
     let totalVolumetricWeight = 0;
@@ -69,7 +76,7 @@ export function CutDocketTab({
 
     boxItems.forEach((item) => {
       const qty = parseInt(String(item.quantity), 10) || 1;
-      const actWt = parseFloat(String(item.weight)) || 0;
+      const actWt = isManualWeight ? parseFloat(String(item.weight)) || 0 : 0;
       const l = parseFloat(String(item.length)) || 0;
       const w = parseFloat(String(item.width)) || 0;
       const h = parseFloat(String(item.height)) || 0;
@@ -80,10 +87,9 @@ export function CutDocketTab({
       totalVolumetricWeight += ((l * w * h) / divisor) * qty;
     });
 
-    const chargedBillWeight = Math.max(
-      totalActualWeight,
-      totalVolumetricWeight,
-    );
+    const chargedBillWeight = isManualWeight
+      ? totalActualWeight
+      : totalVolumetricWeight;
 
     return {
       totalActualWeight: parseFloat(totalActualWeight.toFixed(2)),
@@ -91,7 +97,7 @@ export function CutDocketTab({
       chargedBillWeight: parseFloat(chargedBillWeight.toFixed(2)),
       totalQuantity,
     };
-  }, [boxItems]);
+  }, [boxItems, isManualWeight]);
 
   const addBoxItem = () => {
     setBoxItems((prev) => [
@@ -99,14 +105,32 @@ export function CutDocketTab({
       {
         boxType: "Standard Box",
         unit: "CM",
-        length: 30,
-        width: 30,
-        height: 30,
-        weight: 10,
+        length: 0,
+        width: 0,
+        height: 0,
+        weight: 0,
         quantity: 1,
         description: "",
       },
     ]);
+  };
+
+  const addInvoiceItem = () => {
+    setInvoices((prev) => [
+      ...prev,
+      { invoiceNumber: "", eWayBillNumber: "", invoiceValue: "" },
+    ]);
+  };
+
+  const removeInvoiceItem = (index: number) => {
+    if (invoices.length <= 1) return;
+    setInvoices((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const updateInvoiceItem = (index: number, field: keyof InvoiceItem, val: string) => {
+    setInvoices((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: val } : item)),
+    );
   };
 
   const removeBoxItem = (index: number) => {
@@ -210,11 +234,13 @@ export function CutDocketTab({
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                maxLength={12}
                 value={docketForm.consignorPhone}
                 onChange={(e) =>
                   setDocketForm({
                     ...docketForm,
-                    consignorPhone: e.target.value,
+                    consignorPhone: e.target.value.replace(/\D/g, "").slice(0, 12),
                   })
                 }
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-orange-500"
@@ -256,11 +282,13 @@ export function CutDocketTab({
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                maxLength={6}
                 value={docketForm.consignorPincode}
                 onChange={(e) =>
                   setDocketForm({
                     ...docketForm,
-                    consignorPincode: e.target.value,
+                    consignorPincode: e.target.value.replace(/\D/g, "").slice(0, 6),
                   })
                 }
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-orange-500"
@@ -319,11 +347,14 @@ export function CutDocketTab({
               <input
                 type="text"
                 required
+                inputMode="numeric"
+                pattern="[0-9]{1,12}"
+                maxLength={12}
                 value={docketForm.consigneeMobile}
                 onChange={(e) =>
                   setDocketForm({
                     ...docketForm,
-                    consigneeMobile: e.target.value,
+                    consigneeMobile: e.target.value.replace(/\D/g, "").slice(0, 12),
                   })
                 }
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-orange-500"
@@ -403,11 +434,13 @@ export function CutDocketTab({
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                maxLength={6}
                 value={docketForm.consigneePincode}
                 onChange={(e) =>
                   setDocketForm({
                     ...docketForm,
-                    consigneePincode: e.target.value,
+                    consigneePincode: e.target.value.replace(/\D/g, "").slice(0, 6),
                   })
                 }
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-orange-500"
@@ -498,34 +531,6 @@ export function CutDocketTab({
 
           <div>
             <label className="block font-bold text-slate-700 mb-1">
-              E-Way Bill #
-            </label>
-            <input
-              type="text"
-              value={docketForm.eWayBillNumber}
-              onChange={(e) =>
-                setDocketForm({ ...docketForm, eWayBillNumber: e.target.value })
-              }
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-orange-500"
-            />
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">
-              Invoice #
-            </label>
-            <input
-              type="text"
-              value={docketForm.invoiceNumber}
-              onChange={(e) =>
-                setDocketForm({ ...docketForm, invoiceNumber: e.target.value })
-              }
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-orange-500"
-            />
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">
               Shipment Type
             </label>
             <select
@@ -535,9 +540,9 @@ export function CutDocketTab({
               }
               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-orange-500"
             >
-              <option value="STANDARD">STANDARD</option>
-              <option value="EXPRESS">EXPRESS</option>
-              <option value="NON-DOX">NON-DOX</option>
+              <option value="NORMAL_SERVICES">Normal Services</option>
+              <option value="FAST_SERVICES">Fast Services</option>
+              <option value="EXPRESS">Express</option>
             </select>
           </div>
 
@@ -555,15 +560,110 @@ export function CutDocketTab({
             />
           </div>
         </div>
+
+        {/* Multiple Invoices & E-Way Bills */}
+        <div className="pt-3 border-t border-slate-200/80 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-700">
+              Invoices & E-Way Bills
+            </span>
+            <button
+              type="button"
+              onClick={addInvoiceItem}
+              className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Add Invoice</span>
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {invoices.map((inv, idx) => (
+              <div
+                key={idx}
+                className="grid grid-cols-1 sm:grid-cols-10 gap-2.5 items-end text-xs bg-white p-3 rounded-xl border border-slate-200"
+              >
+                <div className="sm:col-span-3">
+                  <label className="block font-bold text-slate-600 mb-1">
+                    Invoice #
+                  </label>
+                  <input
+                    type="text"
+                    value={inv.invoiceNumber}
+                    onChange={(e) =>
+                      updateInvoiceItem(idx, "invoiceNumber", e.target.value)
+                    }
+                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block font-bold text-slate-600 mb-1">
+                    E-Way Bill #
+                  </label>
+                  <input
+                    type="text"
+                    value={inv.eWayBillNumber}
+                    onChange={(e) =>
+                      updateInvoiceItem(idx, "eWayBillNumber", e.target.value)
+                    }
+                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block font-bold text-slate-600 mb-1">
+                    Invoice Value
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={inv.invoiceValue}
+                    onChange={(e) =>
+                      updateInvoiceItem(idx, "invoiceValue", e.target.value)
+                    }
+                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg font-mono focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+                <div className="sm:col-span-1 flex justify-end">
+                  {invoices.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeInvoiceItem(idx)}
+                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      title="Remove Invoice"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* 4. Packages & Volumetric Weight */}
       <div className="space-y-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-            <Scale className="w-4 h-4 text-indigo-600" />
-            <span>4. Packages</span>
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <Scale className="w-4 h-4 text-indigo-600" />
+              <span>4. Packages</span>
+            </h2>
+            <select
+              value={weightMode}
+              onChange={(e) =>
+                setDocketForm({
+                  ...docketForm,
+                  weightMode: e.target.value === "MANUAL" ? "MANUAL" : "AUTO",
+                })
+              }
+              className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-orange-500"
+            >
+              <option value="AUTO">Auto</option>
+              <option value="MANUAL">Manual</option>
+            </select>
+          </div>
 
           <button
             type="button"
@@ -588,7 +688,9 @@ export function CutDocketTab({
             return (
               <div
                 key={index}
-                className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 grid grid-cols-2 sm:grid-cols-9 gap-3 items-end text-xs"
+                className={`p-4 rounded-xl bg-slate-50/80 border border-slate-200 grid grid-cols-2 ${
+                  isManualWeight ? "sm:grid-cols-9" : "sm:grid-cols-8"
+                } gap-3 items-end text-xs`}
               >
                 <div className="sm:col-span-2">
                   <label className="block font-bold text-slate-600 mb-1">
@@ -641,7 +743,7 @@ export function CutDocketTab({
                     type="number"
                     min={0}
                     step="any"
-                    value={item.length}
+                    value={item.length || ""}
                     onChange={(e) =>
                       updateBoxItem(
                         index,
@@ -661,7 +763,7 @@ export function CutDocketTab({
                     type="number"
                     min={0}
                     step="any"
-                    value={item.width}
+                    value={item.width || ""}
                     onChange={(e) =>
                       updateBoxItem(
                         index,
@@ -681,7 +783,7 @@ export function CutDocketTab({
                     type="number"
                     min={0}
                     step="any"
-                    value={item.height}
+                    value={item.height || ""}
                     onChange={(e) =>
                       updateBoxItem(
                         index,
@@ -693,25 +795,27 @@ export function CutDocketTab({
                   />
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-600 mb-1">
-                    Wt (kg)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={item.weight}
-                    onChange={(e) =>
-                      updateBoxItem(
-                        index,
-                        "weight",
-                        parseFloat(e.target.value) || 0,
-                      )
-                    }
-                    className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                  />
-                </div>
+                {isManualWeight && (
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">
+                      Wt (kg)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={item.weight || ""}
+                      onChange={(e) =>
+                        updateBoxItem(
+                          index,
+                          "weight",
+                          parseFloat(e.target.value) || 0,
+                        )
+                      }
+                      className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">
@@ -734,9 +838,14 @@ export function CutDocketTab({
 
                 <div className="flex items-center justify-between gap-1">
                   <div>
-                    <div className="text-[10px] text-slate-500">Vol Wt</div>
+                    <div className="text-[10px] text-slate-500">
+                      {isManualWeight ? "Weight" : "Vol Wt"}
+                    </div>
                     <div className="font-mono font-bold text-slate-900">
-                      {vol.toFixed(2)} kg
+                      {isManualWeight
+                        ? ((item.weight || 0) * (item.quantity || 1)).toFixed(2)
+                        : vol.toFixed(2)}{" "}
+                      kg
                     </div>
                   </div>
                   {boxItems.length > 1 && (

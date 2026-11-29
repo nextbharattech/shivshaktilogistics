@@ -424,13 +424,13 @@ export function DashboardTab({
                         >
                           Status
                         </button>
-                        <button
+                        {/* <button
                           onClick={() => onSelectSlip(c)}
                           className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
                           title="Print Docket Slip"
                         >
                           <Printer className="w-3.5 h-3.5" />
-                        </button>
+                        </button> */}
                       </div>
                     </td>
                   </tr>

@@ -19,6 +19,8 @@ interface ViewDocketModalProps {
   onClose: () => void;
   consignment: Consignment | null;
   onPrintSlip?: (consignment: Consignment) => void;
+  isAdmin?: boolean;
+  onEdit?: (consignment: Consignment) => void;
 }
 
 export function ViewDocketModal({
@@ -26,10 +28,28 @@ export function ViewDocketModal({
   onClose,
   consignment,
   onPrintSlip,
+  isAdmin,
+  onEdit,
 }: ViewDocketModalProps) {
   const [copied, setCopied] = useState(false);
 
   if (!isOpen || !consignment) return null;
+
+  let parsedInvoices: Array<{
+    invoiceNumber?: string;
+    eWayBillNumber?: string;
+    invoiceValue?: string | number;
+  }> = [];
+  if (Array.isArray(consignment.invoices)) {
+    parsedInvoices = consignment.invoices;
+  } else if (typeof consignment.invoices === "string") {
+    try {
+      const p = JSON.parse(consignment.invoices);
+      if (Array.isArray(p)) parsedInvoices = p;
+    } catch {
+      // ignore invalid JSON
+    }
+  }
 
   const handleCopyAwb = () => {
     navigator.clipboard.writeText(consignment.shivshaktiAirBillNumber || "");
@@ -207,23 +227,7 @@ export function ViewDocketModal({
                   {consignment.vendorAirwayBillNumber || "-"}
                 </div>
               </div>
-              <div>
-                <div className="text-[10px] text-slate-400 uppercase font-semibold">
-                  E-Way Bill #
-                </div>
-                <div className="font-mono text-slate-800">
-                  {consignment.eWayBillNumber || "-"}
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] text-slate-400 uppercase font-semibold">
-                  Invoice #
-                </div>
-                <div className="font-mono text-slate-800">
-                  {consignment.invoiceNumber || "-"}
-                </div>
-              </div>
-              <div>
+              <div className="col-span-2 sm:col-span-3">
                 <div className="text-[10px] text-slate-400 uppercase font-semibold">
                   Remarks
                 </div>
@@ -232,6 +236,42 @@ export function ViewDocketModal({
                 </div>
               </div>
             </div>
+
+            {parsedInvoices.length > 0 && (
+              <div className="pt-2 border-t border-slate-200">
+                <div className="text-[10px] text-slate-500 uppercase font-bold mb-1.5">
+                  Invoices & E-Way Bills ({parsedInvoices.length})
+                </div>
+                <div className="overflow-x-auto border border-slate-200 rounded-lg bg-white">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="bg-slate-100 text-slate-600 font-bold uppercase">
+                      <tr>
+                        <th className="py-1.5 px-3">#</th>
+                        <th className="py-1.5 px-3">Invoice #</th>
+                        <th className="py-1.5 px-3">E-Way Bill #</th>
+                        <th className="py-1.5 px-3 text-right">Invoice Value</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {parsedInvoices.map((inv, idx) => (
+                        <tr key={idx}>
+                          <td className="py-1.5 px-3 text-slate-500">{idx + 1}</td>
+                          <td className="py-1.5 px-3 font-mono text-slate-900">
+                            {inv.invoiceNumber || "-"}
+                          </td>
+                          <td className="py-1.5 px-3 font-mono text-slate-700">
+                            {inv.eWayBillNumber || "-"}
+                          </td>
+                          <td className="py-1.5 px-3 font-mono text-right font-semibold text-slate-900">
+                            {inv.invoiceValue ? `₹${inv.invoiceValue}` : "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Weights & Packages */}
@@ -310,6 +350,18 @@ export function ViewDocketModal({
 
         {/* Footer */}
         <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+          {isAdmin && onEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit(consignment);
+              }}
+              className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition-colors"
+            >
+              Edit Docket
+            </button>
+          )}
           {onPrintSlip && (
             <button
               type="button"
